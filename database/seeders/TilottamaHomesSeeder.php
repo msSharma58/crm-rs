@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\AreaUnit;
 use App\Enums\BookingStatus;
 use App\Enums\LeadPriority;
 use App\Enums\LeadSource;
@@ -14,16 +15,16 @@ use App\Models\Booking;
 use App\Models\Building;
 use App\Models\Campaign;
 use App\Models\Customer;
-use App\Models\FollowUp;
 use App\Models\Floor;
+use App\Models\FollowUp;
 use App\Models\Lead;
 use App\Models\Organization;
-use App\Models\Payment;
 use App\Models\PaymentSchedule;
 use App\Models\Project;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Visit;
+use App\Modules\Payments\Application\Services\PaymentService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Permission\Models\Role;
@@ -44,6 +45,12 @@ class TilottamaHomesSeeder extends Seeder
             'timezone' => 'Asia/Kathmandu',
             'currency' => 'NPR',
             'locale' => 'en',
+            'pan_no' => '301234567',
+            'vat_no' => '301234567',
+            'registration_no' => '145678/072/073',
+            'receipt_prefix' => 'TH',
+            'area_system' => 'hill',
+            'date_system' => 'bs',
             'branding' => [
                 'primary_color' => '#1f6feb',
                 'logo' => null,
@@ -219,6 +226,35 @@ class TilottamaHomesSeeder extends Seeder
             }
         }
 
+        // Land plotting inventory: quoted in aana with Malpot parcel details,
+        // the way hill and valley land is actually sold.
+        $landProject = Project::create([
+            'organization_id' => $organization->id,
+            'name' => 'Tilottama Hillview Plots',
+            'code' => 'THP',
+            'location' => 'Lekhnath, Pokhara',
+            'description' => 'Residential land plots with road access and electricity.',
+            'status' => 'active',
+            'amenities' => ['blacktop road', 'electricity', 'water supply'],
+        ]);
+
+        foreach (range(1, 6) as $plotNumber) {
+            Unit::create([
+                'organization_id' => $organization->id,
+                'project_id' => $landProject->id,
+                'code' => sprintf('PLOT-%02d', $plotNumber),
+                'type' => 'plot',
+                'area_value' => 3 + ($plotNumber % 3),
+                'area_unit' => AreaUnit::Aana->value,
+                'kitta_no' => (string) (1200 + $plotNumber),
+                'lalpurja_no' => sprintf('LP-%04d', 4400 + $plotNumber),
+                'ward' => '6',
+                'mouja' => 'Manigram',
+                'price' => 4500000 + ($plotNumber * 750000),
+                'status' => $plotNumber <= 2 ? UnitStatus::Sold : UnitStatus::Available,
+            ]);
+        }
+
         $leadStatuses = [
             LeadStatus::New,
             LeadStatus::Contacted,
@@ -245,7 +281,7 @@ class TilottamaHomesSeeder extends Seeder
             $leads[] = Lead::create([
                 'organization_id' => $organization->id,
                 'name' => $name,
-                'phone' => '+977-98'.str_pad((string) (1000000 + $index), 7, '0', STR_PAD_LEFT),
+                'phone' => '+977-98'.str_pad((string) (10000000 + $index), 8, '0', STR_PAD_LEFT),
                 'email' => strtolower(str_replace(' ', '.', $name)).'@example.com',
                 'location' => 'Pokhara',
                 'budget' => 4000000 + ($index * 500000),
@@ -337,7 +373,11 @@ class TilottamaHomesSeeder extends Seeder
             'sequence' => 2,
         ]);
 
-        Payment::create([
+        // Recorded through the service so the demo carries real fiscal-year
+        // receipt numbers (TH/2082-83/000001) rather than placeholders.
+        $paymentService = app(PaymentService::class);
+
+        $paymentService->record([
             'organization_id' => $organization->id,
             'booking_id' => $booking->id,
             'payment_schedule_id' => $schedule2->id,
@@ -346,11 +386,10 @@ class TilottamaHomesSeeder extends Seeder
             'amount' => 500000,
             'method' => 'bank',
             'status' => 'completed',
-            'receipt_no' => 'RCP-001',
-            'paid_at' => now()->subDays(5)->toDateString(),
+            'paid_at' => now()->subDays(15)->toDateString(),
         ]);
 
-        Payment::create([
+        $paymentService->record([
             'organization_id' => $organization->id,
             'booking_id' => $booking->id,
             'customer_id' => $customers[0]->id,
@@ -358,8 +397,7 @@ class TilottamaHomesSeeder extends Seeder
             'amount' => 500000,
             'method' => 'cash',
             'status' => 'completed',
-            'receipt_no' => 'RCP-002',
-            'paid_at' => now()->subDays(15)->toDateString(),
+            'paid_at' => now()->subDays(5)->toDateString(),
         ]);
 
         AutomationRule::create([

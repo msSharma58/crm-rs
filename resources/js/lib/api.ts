@@ -95,6 +95,37 @@ export async function downloadAuthenticated(url: string, filename: string): Prom
     URL.revokeObjectURL(link.href);
 }
 
+/**
+ * Opens a server-rendered HTML document (receipts, agreements) in a new window.
+ * The SPA authenticates with a bearer token, so the browser cannot just follow a
+ * link — fetch it, then write it into the window for printing.
+ */
+export async function openAuthenticatedHtml(url: string, windowName = '_blank'): Promise<void> {
+    const token = localStorage.getItem('auth_token');
+    const response = await fetch(`/api/v1${url.startsWith('/') ? url : `/${url}`}`, {
+        headers: {
+            Accept: 'text/html',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+    });
+
+    if (!response.ok) {
+        throw new Error(`Could not open document: ${response.statusText}`);
+    }
+
+    const html = await response.text();
+    const printWindow = window.open('', windowName);
+
+    if (!printWindow) {
+        throw new Error('Pop-up blocked. Allow pop-ups to print receipts.');
+    }
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+}
+
 export function getApiError(error: unknown): string {
     if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError<ApiResponse<unknown> & { errors?: Record<string, string[]> }>;

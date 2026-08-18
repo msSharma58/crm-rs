@@ -25,7 +25,13 @@
                 <template #row="{ item: unit }">
                     <td class="px-4 py-3 font-medium">{{ unit.code }}</td>
                     <td class="px-4 py-3 text-muted-foreground">{{ unit.type ?? '—' }}</td>
-                    <td class="px-4 py-3 text-muted-foreground">{{ unit.area_sqft ? `${unit.area_sqft} sqft` : '—' }}</td>
+                    <td class="px-4 py-3 text-muted-foreground">
+                        {{ unit.area?.formatted ?? formatArea(unit.area_sqft) }}
+                        <span v-if="unit.area && unit.area.unit !== 'sqft'" class="block text-xs opacity-60">
+                            {{ unit.area.value }} {{ unit.area.unit_label }}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-muted-foreground">{{ unit.kitta_no ?? '—' }}</td>
                     <td class="px-4 py-3">{{ formatCurrency(unit.price) }}</td>
                     <td class="px-4 py-3"><StatusBadge :status="unit.status" /></td>
                 </template>
@@ -40,6 +46,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft } from '@lucide/vue';
 import { apiGet } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
+import { formatArea } from '@/lib/area';
 import type { Project } from '@/types';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import DataTable from '@/components/shared/DataTable.vue';
@@ -56,6 +63,7 @@ const unitColumns: TableColumn[] = [
     { key: 'code', label: 'Unit' },
     { key: 'type', label: 'Type' },
     { key: 'area', label: 'Area' },
+    { key: 'kitta', label: 'Kitta No.' },
     { key: 'price', label: 'Price' },
     { key: 'status', label: 'Availability' },
 ];

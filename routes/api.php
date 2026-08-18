@@ -77,6 +77,7 @@ Route::prefix('v1')->group(function (): void {
             Route::apiResource('bookings', BookingController::class)->except(['update', 'destroy']);
 
             Route::get('payments/outstanding', [PaymentController::class, 'outstanding']);
+            Route::get('payments/{payment}/receipt', [PaymentController::class, 'receipt']);
             Route::post('payments/{payment}/refund', [PaymentController::class, 'refund']);
             Route::apiResource('payments', PaymentController::class)->except(['update', 'destroy']);
 

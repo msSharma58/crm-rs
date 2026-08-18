@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Core\Support\Money;
+use App\Core\Support\NepaliDate;
+use App\Core\Support\NepaliPhone;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePaymentRequest;
 use App\Http\Resources\PaymentResource;
+use App\Models\Organization;
 use App\Models\Payment;
 use App\Models\PaymentSchedule;
 use App\Modules\Payments\Application\Services\PaymentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class PaymentController extends Controller
 {
@@ -41,6 +46,27 @@ class PaymentController extends Controller
     public function show(Payment $payment): JsonResponse
     {
         return $this->success(new PaymentResource($this->paymentService->find($payment->id)));
+    }
+
+    /**
+     * Printable receipt. Nepali buyers expect a numbered paper receipt with the
+     * BS date, the amount in words and the company PAN on it.
+     */
+    public function receipt(Payment $payment): Response
+    {
+        $payment->load(['customer', 'booking.project', 'booking.unit', 'paymentSchedule', 'recorder']);
+        $organization = Organization::findOrFail($payment->organization_id);
+
+        $html = view('receipts.payment', [
+            'payment' => $payment,
+            'organization' => $organization,
+            'bsDate' => NepaliDate::fromAd($payment->paid_at)?->format(),
+            'amount' => Money::format((float) $payment->amount, (string) ($organization->currency ?? 'NPR')),
+            'amountInWords' => Money::inWords((float) $payment->amount, (string) ($organization->currency ?? 'NPR')),
+            'phone' => NepaliPhone::forDisplay($payment->customer?->phone) ?? $payment->customer?->phone,
+        ])->render();
+
+        return response($html)->header('Content-Type', 'text/html; charset=utf-8');
     }
 
     public function refund(Request $request, Payment $payment): JsonResponse

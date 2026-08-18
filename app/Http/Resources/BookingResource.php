@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Core\Support\NepaliDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,6 +20,8 @@ class BookingResource extends JsonResource
             'total_amount' => $this->total_amount,
             'discount_amount' => $this->discount_amount,
             'booked_at' => $this->booked_at?->toDateString(),
+            'booked_at_bs' => NepaliDate::fromAd($this->booked_at)?->toDateString(),
+            'booked_at_bs_formatted' => NepaliDate::fromAd($this->booked_at)?->format(),
             'negotiation_notes' => $this->negotiation_notes,
             'customer' => new CustomerResource($this->whenLoaded('customer')),
             'unit' => new UnitResource($this->whenLoaded('unit')),

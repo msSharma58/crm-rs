@@ -27,6 +27,7 @@ class Payment extends Model
         'method',
         'status',
         'receipt_no',
+        'fiscal_year',
         'paid_at',
         'notes',
     ];

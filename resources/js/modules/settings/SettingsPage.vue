@@ -47,6 +47,44 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">PAN No.</label>
+                        <Input v-model="form.pan_no" placeholder="Printed on receipts" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">VAT No.</label>
+                        <Input v-model="form.vat_no" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">Company Registration No.</label>
+                        <Input v-model="form.registration_no" />
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">Receipt Prefix</label>
+                        <Input v-model="form.receipt_prefix" placeholder="e.g. TH — used as TH/2081-82/000001" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">Land Measurement System</label>
+                        <Select v-model="form.area_system">
+                            <option value="metric">Square feet / metre (apartments)</option>
+                            <option value="hill">Ropani · Aana · Paisa · Daam (hill &amp; valley)</option>
+                            <option value="terai">Bigha · Kattha · Dhur (terai)</option>
+                        </Select>
+                    </div>
+                    <div>
+                        <label class="mb-1.5 block text-sm font-medium">Primary Calendar</label>
+                        <Select v-model="form.date_system">
+                            <option value="bs">Bikram Sambat (B.S.)</option>
+                            <option value="ad">Gregorian (A.D.)</option>
+                        </Select>
+                    </div>
+                </div>
+
                 <div v-if="saved" class="text-sm text-emerald-600">Settings saved successfully</div>
                 <div v-if="error" class="text-sm text-red-600">{{ error }}</div>
 
@@ -174,6 +212,7 @@ import type { IntegrationSetting, Organization } from '@/types';
 import PageHeader from '@/components/shared/PageHeader.vue';
 import Card from '@/components/ui/Card.vue';
 import Input from '@/components/ui/Input.vue';
+import Select from '@/components/ui/Select.vue';
 import Button from '@/components/ui/Button.vue';
 
 const auth = useAuthStore();
@@ -194,6 +233,12 @@ const form = reactive({
     country: '',
     timezone: '',
     currency: '',
+    pan_no: '',
+    vat_no: '',
+    registration_no: '',
+    receipt_prefix: '',
+    area_system: 'metric',
+    date_system: 'bs',
 });
 
 const facebook = reactive({
@@ -230,6 +275,12 @@ function loadForm(): void {
         country: org.country ?? '',
         timezone: org.timezone ?? '',
         currency: org.currency ?? '',
+        pan_no: org.pan_no ?? '',
+        vat_no: org.vat_no ?? '',
+        registration_no: org.registration_no ?? '',
+        receipt_prefix: org.receipt_prefix ?? '',
+        area_system: org.area_system ?? 'metric',
+        date_system: org.date_system ?? 'bs',
     });
 }
 

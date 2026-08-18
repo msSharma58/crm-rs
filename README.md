@@ -95,6 +95,18 @@ Super admins can scope a tenant with header `X-Organization-Id: 1`.
 - **Audit logs** — mutation trail on critical models
 - **AI stubs** — heuristic lead scoring + provider-ready interfaces
 
+### Nepal localisation
+
+| Area | What it does |
+|------|--------------|
+| **Bikram Sambat** | `App\Core\Support\NepaliDate` + `resources/js/lib/nepaliDate.ts` convert AD↔BS from one shared month-length table. Payments, schedules, bookings and visits expose `*_bs` fields; the SPA shows BS first, AD underneath. |
+| **Land units** | `App\Enums\AreaUnit` covers sqft/sqm, ropani-aana-paisa-daam (hill) and bigha-kattha-dhur (terai). Units store the quoted `area_value` + `area_unit` and auto-normalise to `area_sqft`. Plots also carry `kitta_no`, `lalpurja_no`, `ward`, `mouja`. |
+| **Money** | Lakh/crore digit grouping (`1,23,45,678`), short forms (`Rs. 1.5 Cr`) and amount-in-words for receipts. |
+| **Receipts** | Per-tenant, per-fiscal-year numbering (`TH/2081-82/000001`, FY starts Shrawan 1) and a printable receipt at `GET /api/v1/payments/{id}/receipt` with PAN/VAT, BS date and amount in words. |
+| **Phone numbers** | All lead/customer phones normalise to E.164 on write; leads dedupe on the normalised number across Facebook, WhatsApp, CSV and walk-ins. Foreign (NRN) numbers are preserved. |
+
+> The BS calendar table is anchor-verified through 2081 BS; rows from 2082 BS onward are the published projections and should be reconciled against the official Nepal Panchanga each fiscal year (`app/Core/Support/NepaliCalendar.php`).
+
 ### Modules shipped (MVP)
 
 Auth · Organization · Users · Roles/Permissions · Leads (table + Kanban) · Customers · Projects/Units · Visits · Follow-ups · Tasks · Bookings · Payments · Documents · Campaigns · Dashboard · Automation stubs · AI scoring · Search · Audit · Notifications · Reports UI

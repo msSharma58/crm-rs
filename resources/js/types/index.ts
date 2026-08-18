@@ -1,3 +1,5 @@
+import type { AreaSystem, AreaUnit } from '@/lib/area';
+
 export type {
     LeadStatus,
     LEAD_STATUSES,
@@ -16,6 +18,12 @@ export interface Organization {
     timezone: string | null;
     currency: string | null;
     locale: string | null;
+    pan_no: string | null;
+    vat_no: string | null;
+    registration_no: string | null;
+    receipt_prefix: string | null;
+    area_system: AreaSystem | null;
+    date_system: 'bs' | 'ad' | null;
     branding: Record<string, unknown> | null;
     status: string;
     created_at: string | null;
@@ -143,11 +151,26 @@ export interface Project {
     updated_at: string | null;
 }
 
+export interface UnitArea {
+    value: number | null;
+    unit: AreaUnit;
+    unit_label: string;
+    sqft: number | null;
+    formatted: string | null;
+    hill: string | null;
+    terai: string | null;
+}
+
 export interface Unit {
     id: number;
     code: string;
     type: string | null;
     area_sqft: number | null;
+    area?: UnitArea;
+    kitta_no: string | null;
+    lalpurja_no: string | null;
+    ward: string | null;
+    mouja: string | null;
     price: number | null;
     status: string;
     attributes: Record<string, unknown> | null;
@@ -176,10 +199,15 @@ export interface Booking {
 export interface Payment {
     id: number;
     amount: number;
+    amount_formatted: string | null;
+    amount_in_words: string | null;
     method: string | null;
     status: string;
     receipt_no: string | null;
+    fiscal_year: string | null;
     paid_at: string | null;
+    paid_at_bs: string | null;
+    paid_at_bs_formatted: string | null;
     notes: string | null;
     customer?: Customer;
     booking?: Booking;

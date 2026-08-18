@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Audit\Auditable;
+use App\Core\Support\NormalizesPhone;
 use App\Core\Tenancy\BelongsToOrganization;
 use App\Enums\LeadPriority;
 use App\Enums\LeadSource;
@@ -19,6 +20,7 @@ class Lead extends Model
 {
     use Auditable;
     use BelongsToOrganization;
+    use NormalizesPhone;
     use SoftDeletes;
 
     protected $fillable = [

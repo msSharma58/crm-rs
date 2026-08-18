@@ -26,17 +26,23 @@
                 </td>
                 <td class="px-4 py-3 capitalize text-muted-foreground">{{ payment.method ?? '—' }}</td>
                 <td class="px-4 py-3"><StatusBadge :status="payment.status" /></td>
-                <td class="px-4 py-3 text-muted-foreground">{{ formatDate(payment.paid_at) }}</td>
+                <td class="px-4 py-3 text-muted-foreground">
+                    {{ formatDate(payment.paid_at) }}
+                    <span class="block text-xs opacity-60">{{ formatDateAd(payment.paid_at) }}</span>
+                </td>
                 <td class="px-4 py-3">
-                    <Button
-                        v-if="payment.status === 'completed'"
-                        size="sm"
-                        variant="ghost"
-                        class="text-red-600"
-                        @click="refund(payment)"
-                    >
-                        Refund
-                    </Button>
+                    <div class="flex justify-end gap-1">
+                        <Button size="sm" variant="ghost" @click="printReceipt(payment)">Receipt</Button>
+                        <Button
+                            v-if="payment.status === 'completed'"
+                            size="sm"
+                            variant="ghost"
+                            class="text-red-600"
+                            @click="refund(payment)"
+                        >
+                            Refund
+                        </Button>
+                    </div>
                 </td>
             </template>
         </DataTable>
@@ -68,7 +74,7 @@
                 </div>
                 <div>
                     <label class="mb-1.5 block text-sm font-medium">Receipt No</label>
-                    <Input v-model="recordForm.receipt_no" />
+                    <Input v-model="recordForm.receipt_no" placeholder="Auto-generated per fiscal year" />
                 </div>
                 <div v-if="recordError" class="text-sm text-red-600">{{ recordError }}</div>
             </form>
@@ -82,8 +88,8 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
-import { apiGet, apiPost, getApiError } from '@/lib/api';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { apiGet, apiPost, getApiError, openAuthenticatedHtml } from '@/lib/api';
+import { formatCurrency, formatDate, formatDateAd } from '@/lib/utils';
 import { useToast } from '@/composables/useToast';
 import type { Payment, OutstandingPayments, Paginated, PaginationMeta } from '@/types';
 import PageHeader from '@/components/shared/PageHeader.vue';
@@ -119,7 +125,7 @@ const columns: TableColumn[] = [
     { key: 'amount', label: 'Amount' },
     { key: 'method', label: 'Method' },
     { key: 'status', label: 'Status' },
-    { key: 'paid_at', label: 'Date' },
+    { key: 'paid_at', label: 'Date (B.S.)' },
     { key: 'actions', label: '' },
 ];
 
@@ -165,6 +171,14 @@ async function handleRecord(): Promise<void> {
         recordError.value = getApiError(e);
     } finally {
         recording.value = false;
+    }
+}
+
+async function printReceipt(payment: Payment): Promise<void> {
+    try {
+        await openAuthenticatedHtml(`/payments/${payment.id}/receipt`);
+    } catch (e) {
+        toast.error(getApiError(e));
     }
 }
 

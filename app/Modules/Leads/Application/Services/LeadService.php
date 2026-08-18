@@ -44,12 +44,62 @@ final class LeadService
             $attributes['created_by'] ??= Auth::id();
             $attributes['ai_score'] = $this->aiScoringService->score($attributes);
 
+            $duplicate = ! empty($attributes['phone'])
+                ? $this->repository->findByPhone((string) $attributes['phone'])
+                : null;
+
+            if ($duplicate !== null) {
+                return $this->mergeIntoExisting($duplicate, $attributes);
+            }
+
             $lead = $this->repository->create($attributes);
 
             $this->automationService->handleLeadCreated($lead);
 
             return $lead->load(['project', 'assignee', 'campaign']);
         });
+    }
+
+    /**
+     * Fold a repeat enquiry into the lead that already exists: fill in blanks,
+     * keep the higher score, and leave a trail so the executive sees the buyer
+     * came back rather than finding two half-filled records.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function mergeIntoExisting(Lead $lead, array $attributes): Lead
+    {
+        $fillable = ['email', 'location', 'budget', 'preferred_property', 'project_id', 'campaign_id', 'assigned_to'];
+        $updates = [];
+
+        foreach ($fillable as $field) {
+            if (($lead->{$field} ?? null) === null && ! empty($attributes[$field])) {
+                $updates[$field] = $attributes[$field];
+            }
+        }
+
+        if (isset($attributes['ai_score']) && (int) $attributes['ai_score'] > (int) $lead->ai_score) {
+            $updates['ai_score'] = $attributes['ai_score'];
+        }
+
+        if ($updates !== []) {
+            $lead = $this->repository->update($lead, $updates);
+        }
+
+        LeadActivity::create([
+            'lead_id' => $lead->id,
+            'user_id' => Auth::id(),
+            'type' => 'system',
+            'title' => 'Duplicate enquiry merged',
+            'description' => 'A repeat enquiry arrived on the same phone number and was merged into this lead.',
+            'properties' => [
+                'source' => $attributes['source'] ?? null,
+                'name' => $attributes['name'] ?? null,
+                'merged_fields' => array_keys($updates),
+            ],
+        ]);
+
+        return $lead->load(['project', 'assignee', 'campaign']);
     }
 
     public function update(Lead $lead, UpdateLeadData $data): Lead

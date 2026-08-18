@@ -69,7 +69,7 @@
     </div>
 </template>
 
-<script setup lang="ts">
+<script setup lang="ts" generic="T">
 import { computed, useSlots } from 'vue';
 import Button from '@/components/ui/Button.vue';
 import EmptyState from '@/components/shared/EmptyState.vue';
@@ -78,7 +78,7 @@ import type { TableColumn } from '@/components/ui/Table.vue';
 import type { PaginationMeta } from '@/types';
 
 const props = withDefaults(defineProps<{
-    items?: Record<string, unknown>[] | null;
+    items?: T[] | null;
     columns: TableColumn[];
     loading?: boolean;
     pagination?: PaginationMeta | null;
@@ -97,15 +97,15 @@ const props = withDefaults(defineProps<{
 
 defineEmits<{
     'page-change': [page: number];
-    'row-click': [item: Record<string, unknown>];
+    'row-click': [item: T];
 }>();
 
 const slots = useSlots();
 const hasEmptySlot = computed(() => !!slots.empty);
 const safeItems = computed(() => (Array.isArray(props.items) ? props.items : []));
 
-function getKey(item: Record<string, unknown>, index: number): string | number {
-    const key = item[props.rowKey];
+function getKey(item: T, index: number): string | number {
+    const key = (item as Record<string, unknown>)[props.rowKey];
     return typeof key === 'number' || typeof key === 'string' ? key : index;
 }
 </script>

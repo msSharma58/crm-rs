@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Core\Audit\Auditable;
+use App\Core\Support\NormalizesPhone;
 use App\Core\Tenancy\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,7 @@ class Customer extends Model
 {
     use Auditable;
     use BelongsToOrganization;
+    use NormalizesPhone;
     use SoftDeletes;
 
     protected $fillable = [

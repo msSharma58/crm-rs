@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Rules\PhoneNumber;
 use App\Http\Resources\CustomerFamilyMemberResource;
 use App\Http\Resources\CustomerResource;
 use App\Models\Customer;
@@ -39,7 +40,7 @@ class CustomerController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:20'],
+            'phone' => ['required', 'string', 'max:32', new PhoneNumber()],
             'email' => ['nullable', 'email'],
             'location' => ['nullable', 'string'],
             'occupation' => ['nullable', 'string'],
@@ -66,7 +67,7 @@ class CustomerController extends Controller
 
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
-            'phone' => ['sometimes', 'string', 'max:20'],
+            'phone' => ['sometimes', 'string', 'max:32', new PhoneNumber()],
             'email' => ['nullable', 'email'],
             'location' => ['nullable', 'string'],
             'occupation' => ['nullable', 'string'],
@@ -95,7 +96,7 @@ class CustomerController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'relation' => ['nullable', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:32', new PhoneNumber()],
         ]);
 
         $member = $this->customerService->addFamilyMember($customer, $data);
@@ -115,7 +116,7 @@ class CustomerController extends Controller
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
             'relation' => ['nullable', 'string', 'max:100'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => ['nullable', 'string', 'max:32', new PhoneNumber()],
         ]);
 
         $member = $this->customerService->updateFamilyMember($familyMember, $data);

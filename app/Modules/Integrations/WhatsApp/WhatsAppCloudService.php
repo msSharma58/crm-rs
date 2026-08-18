@@ -7,6 +7,7 @@ namespace App\Modules\Integrations\WhatsApp;
 use App\Enums\LeadPriority;
 use App\Enums\LeadSource;
 use App\Enums\LeadStatus;
+use App\Core\Support\NepaliPhone;
 use App\Models\IntegrationMessage;
 use App\Models\IntegrationSetting;
 use App\Models\Lead;
@@ -107,7 +108,8 @@ final class WhatsAppCloudService implements MessagingChannel
 
         $phoneNumberId = (string) ($setting->settings['phone_number_id'] ?? $setting->credential('phone_number_id', ''));
         $token = (string) $setting->credential('access_token', '');
-        $to = $this->digitsOnly((string) $lead->phone);
+        // Cloud API wants digits with country code and no plus.
+        $to = NepaliPhone::toDialable((string) $lead->phone) ?? $this->digitsOnly((string) $lead->phone);
 
         if ($phoneNumberId === '' || $token === '' || $to === '') {
             throw new \RuntimeException('WhatsApp is not fully configured for this organization/lead.');
@@ -241,11 +243,14 @@ final class WhatsAppCloudService implements MessagingChannel
 
     private function findOrCreateLead(IntegrationSetting $setting, string $phone, string $name, string $body): Lead
     {
+        $normalized = NepaliPhone::normalize($phone) ?? $phone;
+
         if ($phone !== '') {
             $existing = Lead::query()
                 ->where('organization_id', $setting->organization_id)
-                ->where(function ($q) use ($phone): void {
-                    $q->where('phone', $phone)
+                ->where(function ($q) use ($phone, $normalized): void {
+                    $q->where('phone', $normalized)
+                        ->orWhere('phone', $phone)
                         ->orWhere('phone', 'like', "%{$phone}")
                         ->orWhere('external_id', $phone);
                 })
@@ -259,7 +264,7 @@ final class WhatsAppCloudService implements MessagingChannel
         $attributes = [
             'organization_id' => $setting->organization_id,
             'name' => $name !== '' ? $name : 'WhatsApp Lead',
-            'phone' => $phone !== '' ? $phone : 'unknown',
+            'phone' => $phone !== '' ? $normalized : 'unknown',
             'source' => LeadSource::WhatsApp->value,
             'external_provider' => 'whatsapp',
             'external_id' => $phone !== '' ? $phone : null,

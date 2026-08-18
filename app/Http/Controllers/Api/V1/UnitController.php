@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\AreaUnit;
 use App\Enums\UnitStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UnitResource;
@@ -48,6 +49,12 @@ class UnitController extends Controller
             'code' => ['required', 'string', 'max:50'],
             'type' => ['nullable', 'string'],
             'area_sqft' => ['nullable', 'numeric'],
+            'area_value' => ['nullable', 'numeric', 'min:0'],
+            'area_unit' => ['nullable', Rule::enum(AreaUnit::class)],
+            'kitta_no' => ['nullable', 'string', 'max:50'],
+            'lalpurja_no' => ['nullable', 'string', 'max:50'],
+            'ward' => ['nullable', 'string', 'max:10'],
+            'mouja' => ['nullable', 'string', 'max:100'],
             'price' => ['nullable', 'numeric'],
             'status' => ['nullable', Rule::enum(UnitStatus::class)],
             'attributes' => ['nullable', 'array'],
@@ -70,6 +77,12 @@ class UnitController extends Controller
             'code' => ['sometimes', 'string', 'max:50'],
             'type' => ['nullable', 'string'],
             'area_sqft' => ['nullable', 'numeric'],
+            'area_value' => ['nullable', 'numeric', 'min:0'],
+            'area_unit' => ['nullable', Rule::enum(AreaUnit::class)],
+            'kitta_no' => ['nullable', 'string', 'max:50'],
+            'lalpurja_no' => ['nullable', 'string', 'max:50'],
+            'ward' => ['nullable', 'string', 'max:10'],
+            'mouja' => ['nullable', 'string', 'max:100'],
             'price' => ['nullable', 'numeric'],
             'status' => ['sometimes', Rule::enum(UnitStatus::class)],
             'attributes' => ['nullable', 'array'],

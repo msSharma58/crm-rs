@@ -15,6 +15,7 @@ use App\Models\Organization;
 use App\Models\WebhookEvent;
 use App\Modules\Ai\Application\Services\AiLeadScoringService;
 use App\Modules\Integrations\Contracts\LeadIngestor;
+use App\Core\Support\NepaliPhone;
 use App\Core\Tenancy\OrganizationScope;
 use App\Core\Tenancy\TenantContext;
 use Illuminate\Support\Arr;
@@ -242,14 +243,34 @@ final class FacebookLeadSyncService implements LeadIngestor
 
             $attributes['ai_score'] = $this->aiLeadScoringService->score($attributes);
 
-            $lead = Lead::query()->updateOrCreate(
-                [
-                    'organization_id' => $setting->organization_id,
-                    'external_provider' => 'facebook',
-                    'external_id' => $leadgenId,
-                ],
-                $attributes,
-            );
+            // The same buyer often fills the form after already walking in or
+            // calling. Claim the existing record instead of creating a twin.
+            $existingByPhone = $phone === null ? null : Lead::query()
+                ->where('organization_id', $setting->organization_id)
+                ->where('phone', $phone)
+                ->whereNull('external_id')
+                ->latest('id')
+                ->first();
+
+            if ($existingByPhone !== null) {
+                $existingByPhone->fill(array_filter(
+                    $attributes,
+                    static fn (mixed $value, string $key): bool => $value !== null
+                        && ! in_array($key, ['status', 'priority', 'notes', 'organization_id'], true),
+                    ARRAY_FILTER_USE_BOTH,
+                ))->save();
+
+                $lead = $existingByPhone;
+            } else {
+                $lead = Lead::query()->updateOrCreate(
+                    [
+                        'organization_id' => $setting->organization_id,
+                        'external_provider' => 'facebook',
+                        'external_id' => $leadgenId,
+                    ],
+                    $attributes,
+                );
+            }
 
             LeadActivity::create([
                 'organization_id' => $setting->organization_id,
@@ -310,13 +331,7 @@ final class FacebookLeadSyncService implements LeadIngestor
 
     private function normalizePhone(?string $phone): ?string
     {
-        if ($phone === null || trim($phone) === '') {
-            return null;
-        }
-
-        $digits = preg_replace('/[^\d+]/', '', $phone);
-
-        return $digits !== '' ? $digits : null;
+        return NepaliPhone::normalize($phone);
     }
 
     /**

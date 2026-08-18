@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Core\Support\NepaliDate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,6 +15,7 @@ class VisitResource extends JsonResource
         return [
             'id' => $this->id,
             'scheduled_at' => $this->scheduled_at?->toIso8601String(),
+            'scheduled_at_bs_formatted' => NepaliDate::fromAd($this->scheduled_at)?->format(),
             'checked_in_at' => $this->checked_in_at?->toIso8601String(),
             'status' => $this->status,
             'location' => $this->location,

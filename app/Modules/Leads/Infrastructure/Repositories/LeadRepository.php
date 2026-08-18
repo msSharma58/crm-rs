@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Leads\Infrastructure\Repositories;
 
+use App\Core\Support\NepaliPhone;
 use App\Enums\LeadStatus;
 use App\Models\Lead;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -55,6 +56,27 @@ final class LeadRepository
     public function create(array $data): Lead
     {
         return Lead::create($data);
+    }
+
+    /**
+     * Same phone number in the same tenant means the same person. Facebook Lead
+     * Ads, walk-ins and CSV imports routinely produce the same buyer three
+     * times; without this the pipeline double-counts and two executives chase
+     * one lead.
+     */
+    public function findByPhone(string $phone, ?int $excludeId = null): ?Lead
+    {
+        $normalized = NepaliPhone::normalize($phone) ?? trim($phone);
+
+        if ($normalized === '') {
+            return null;
+        }
+
+        return Lead::query()
+            ->where('phone', $normalized)
+            ->when($excludeId !== null, fn ($query) => $query->whereKeyNot($excludeId))
+            ->latest('id')
+            ->first();
     }
 
     public function update(Lead $lead, array $data): Lead
